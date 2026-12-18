@@ -1,4 +1,4 @@
-"""Run from the repository root with python check_compact.py [--device cuda]."""
+"""Run from the repository root with python -m experiments.check_compact [--device cuda]."""
 import argparse
 import torch
 from source import Config, OpticalMul

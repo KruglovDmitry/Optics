@@ -4,7 +4,7 @@
 
 Ветка master, commit `00ae31f5df0547dce34526ca80c74b19ee927a58`.
 
-Организация проекта повторяет оригинал: `Notebook.ipynb`, `Readme.md`,
+В исходном проекте использовались `Notebook.ipynb`, `Readme.md`,
 `config.pth`, пакет `source` с `config.py`, `propagator.py`, `optical_mul.py`.
 
 В `source/propagator.py` сохранён исходный код пропагаторов, после которого

@@ -6,3 +6,5 @@ results/
 temp/
 *.log
 .ipynb_checkpoints/
+
+/config.pth
