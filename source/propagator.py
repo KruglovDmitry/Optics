@@ -1,3 +1,5 @@
+import cmath
+import math
 import torch as _torch
 import torch.nn as _nn
 import numpy as _np
@@ -312,3 +314,32 @@ class PropagatorPhaseScreen(nn.Module):
 
     def forward(self, field):
         return field * self.transmission
+
+
+class SphericalImager(nn.Module):
+    """Fresnel propagation between conjugate planes of one thin spherical lens.
+
+    The quadratic phase in the pupil cancels by 1/a + 1/b = 1/f. On the
+    inverted, scaled grid the remaining integral is a circular low-pass
+    between input and output chirps. Padding reduces periodic replicas.
+    """
+    def __init__(self, plane, wavelength, aperture, a, b, padding):
+        super().__init__()
+        n = plane.pixel_count_by_x
+        x = plane.linspace_by_x
+        scale = b/a
+        self.size = n*padding
+        frequencies = torch.fft.fftfreq(self.size, plane.pixel_size_by_x, dtype=x.dtype)
+        cutoff = aperture/(2*wavelength*a)
+        radius2 = frequencies[:, None].square() + frequencies[None, :].square()
+        self.register_buffer("pupil", radius2 <= cutoff**2, persistent=False)
+        self.register_buffer("before", torch.exp(1j*math.pi*x.square()/(wavelength*a)))
+        self.register_buffer("after", torch.exp(1j*math.pi*(scale*x).square()/(wavelength*b)))
+        self.gain = -cmath.exp(2j*math.pi*(a+b)/wavelength)/scale
+
+    def forward(self, field):
+        n = self.before.numel()
+        modulated = field * self.before[:, None] * self.before
+        spectrum = torch.fft.fft2(modulated, s=(self.size, self.size))
+        image = torch.fft.ifft2(spectrum * self.pupil)[..., :n, :n]
+        return self.gain * image.flip((-2, -1)) * self.after[:, None] * self.after

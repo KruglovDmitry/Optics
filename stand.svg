@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="560" viewBox="0 0 1360 560">
+<title>Двухлинзовый стенд для проверки градиентов LCD</title>
+<desc>Подсветка LCD1. Первая линза переносит изображение на LCD2 один к одному с инверсией. Вторая уменьшает изображение вдвое и восстанавливает ориентацию.</desc>
+<defs>
+ <linearGradient id="glass"><stop stop-color="#9ad7e7"/><stop offset=".48" stop-color="#f6feff"/><stop offset="1" stop-color="#93cbdc"/></linearGradient>
+ <g id="lens"><path d="M0 -105 Q-36 0 0 105 Q36 0 0 -105" fill="url(#glass)" stroke="#196680" stroke-width="2.6"/></g>
+ <g id="lcd"><rect x="-9" y="-62" width="18" height="124" rx="3" fill="#204b63"/><path d="M-4 -52V52 M4 -52V52" stroke="#a8e7d8" stroke-width="3"/></g>
+</defs>
+<rect width="1360" height="560" fill="#f7fafb"/>
+<g font-family="Arial, sans-serif" fill="#133247">
+<text x="48" y="52" font-weight="bold" font-size="32">Оптическое умножение на двух LCD</text>
+<text x="1310" y="51" font-size="24" text-anchor="end" fill="#096c60">LCD1 → сенсор · 425 мм</text>
+<path d="M48 75H1312" stroke="#b3c9d2"/>
+<g text-anchor="middle" font-size="23" font-weight="bold">
+<text x="172" y="115">LCD1</text><text x="172" y="141" font-size="19" font-weight="normal">вектор x</text>
+<text x="412" y="115">L1</text><text x="412" y="141" font-size="19" font-weight="normal">f = 50 мм</text>
+<text x="652" y="115">LCD2</text><text x="652" y="141" font-size="19" font-weight="normal">веса W</text>
+<text x="1012" y="115">L2</text><text x="1012" y="141" font-size="19" font-weight="normal">f = 50 мм</text>
+<text x="1192" y="115">CMOS</text><text x="1192" y="141" font-size="19" font-weight="normal">ячейки</text>
+</g>
+<g transform="translate(0 260)">
+<path d="M40 0H1300" stroke="#75919e" stroke-dasharray="8 7"/>
+<rect x="135" y="-59" width="20" height="118" fill="#fee29a" stroke="#be8511" rx="4"/>
+<path d="M145 63V86H60" fill="none" stroke="#a26c03" stroke-width="1.5"/>
+<text x="44" y="110" font-size="18" fill="#915f00">WLED панели</text>
+<use href="#lcd" x="172"/><use href="#lcd" x="652"/>
+<use href="#lens" x="412"/><use href="#lens" x="1012"/>
+<rect x="1192" y="-55" width="83" height="110" rx="8" fill="#263e52"/>
+<path d="M1192 -37V37" stroke="#14a78b" stroke-width="8"/>
+<g fill="none" stroke-width="2.6" stroke-linejoin="round">
+<path stroke="#00815c" d="M172 -20L412 -24 652 20 1012 86 1192 -10 M172 -20L412 -6 652 20 1012 59 1192 -10"/>
+<path stroke="#ad5131" d="M172 20L412 24 652 -20 1012 -86 1192 10 M172 20L412 6 652 -20 1012 -59 1192 10"/>
+</g>
+<circle cx="172" cy="-20" r="6" fill="#00815c"/><circle cx="172" cy="20" r="6" fill="#ad5131"/><circle cx="652" cy="20" r="6" fill="#00815c"/><circle cx="652" cy="-20" r="6" fill="#ad5131"/><circle cx="1192" cy="-10" r="6" fill="#00815c"/><circle cx="1192" cy="10" r="6" fill="#ad5131"/>
+</g>
+<g text-anchor="middle" font-size="20">
+<path d="M172 398H1192 M172 389v18 M412 389v18 M652 389v18 M1012 389v18 M1192 389v18" stroke="#587889" stroke-width="2"/>
+<text x="292" y="429">100 мм</text><text x="532" y="429">100 мм</text><text x="832" y="429">150 мм</text><text x="1102" y="429">75 мм</text>
+<rect x="172" y="449" width="475" height="45" fill="#dbeef6" rx="6"/><rect x="657" y="449" width="535" height="45" fill="#dcefe9" rx="6"/>
+<text x="412" y="478">Изображение на LCD2 · ×−1</text>
+<text x="922" y="478">Изображение на сенсоре · ×−0,5</text>
+</g>
+<text x="48" y="535" fill="#456272" font-size="18">Цветом отмечены два пучка. Поперечный масштаб условный. Расстояния отсчитываются от главных плоскостей линз.</text>
+</g></svg>

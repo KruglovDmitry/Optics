@@ -266,10 +266,43 @@ class Config:
     diffuser_correlation_length: float = 20e-6
     diffuser_seed: int = 42
 
+    # Existing Config() calls and dictionaries without these keys use the 4f bench.
+    layout: str = "four_lens"
+    lighting: str = "external"
+    backlight_radius: float = 0.01
+    backlight_radial: int = 1
+    backlight_azimuthal: int = 4
+    fft_padding: int = 2
+
+    @classmethod
+    def compact(cls, **overrides):
+        """Two finite-conjugate singlets with the backlight of LCD1."""
+        values = dict(layout="two_lens", lighting="lcd1", wavelength=525e-9,
+                      focal_1=50e-3, focal_2=50e-3, samples=2304,
+                      lcd_pixel_pitch=47.25e-6, cell_pixels=6, pitch_pixels=12,
+                      field_width=5.4432e-3, backlight_radial=2, backlight_azimuthal=8)
+        values.update(overrides)
+        return cls(**values)
+
+    @property
+    def conjugates(self):
+        """Object and image distances for magnifications -1 and -1/2."""
+        return ((2*self.focal_1, 2*self.focal_1),
+                (3*self.focal_2, 1.5*self.focal_2))
+
     def __post_init__(self):
+        if self.layout not in ("four_lens", "two_lens") or self.lighting not in ("external", "lcd1"):
+            raise ValueError("Unknown optical layout or illumination")
+        for count in (self.fft_padding, self.backlight_radial, self.backlight_azimuthal):
+            if type(count) is not int or count < 1:
+                raise ValueError("Padding and quadrature counts must be positive integers")
+        if not 0 <= self.backlight_radius < 1:
+            raise ValueError("Invalid LCD1 backlight angular radius")
         if min(self.rows, self.columns, self.samples, self.lens_samples,
                self.cell_pixels, self.pitch_pixels) <= 0:
             raise ValueError('Counts must be positive')
+        if self.lighting == "lcd1" and self.backlight_radius * 2 * self.dx >= self.wavelength:
+            raise ValueError("Backlight angular spectrum undersampled on LCD1")
         if self.cell_pixels > self.pitch_pixels:
             raise ValueError('Cells overlap')
         if not 0 < self.clear_aperture <= self.lens_diameter:
@@ -312,21 +345,35 @@ class Config:
 
     @property
     def magnifications(self):
+        if self.layout == "two_lens":
+            return tuple(-b/a for a, b in self.conjugates)
         return -self.focal_2 / self.focal_1, -self.focal_4 / self.focal_3
 
     def planes(self):
-        a = self.focal_1
-        b = a + self.focal_1 + self.focal_2
-        c = b + self.focal_2
-        d = c + self.focal_3
-        e = d + self.focal_3 + self.focal_4
-        return [('source', -(self.source_to_diffuser+self.diffuser_to_lens+self.lens_to_lcd)),
-                ('D', -(self.diffuser_to_lens+self.lens_to_lcd)),
-                ('L0', -self.lens_to_lcd),
-                ('LCD1', 0.), ('L1', a), ('L2', b), ('LCD2', c),
-                ('L3', d), ('L4', e), ('camera', e + self.focal_4)]
+        planes = []
+        if self.lighting == "external":
+            planes.extend([("source", -(self.source_to_diffuser+self.diffuser_to_lens+self.lens_to_lcd)),
+                           ("D", -(self.diffuser_to_lens+self.lens_to_lcd)),
+                           ("L0", -self.lens_to_lcd)])
+        planes.append(("LCD1", 0.))
+        if self.layout == "two_lens":
+            (a, b), (c, d) = self.conjugates
+            planes.extend([("L1", a), ("LCD2", a+b), ("L2", a+b+c), ("camera", a+b+c+d)])
+        else:
+            a = self.focal_1
+            b = a + self.focal_1 + self.focal_2
+            c = b + self.focal_2
+            d = c + self.focal_3
+            e = d + self.focal_3 + self.focal_4
+            planes.extend([("L1", a), ("L2", b), ("LCD2", c),
+                           ("L3", d), ("L4", e), ("camera", e+self.focal_4)])
+        return planes
 
     def illumination_sampling_report(self):
+        if self.lighting == "lcd1":
+            return dict(angular_radius=self.backlight_radius,
+                        modes=self.backlight_radial*self.backlight_azimuthal if self.backlight_radius else 1,
+                        nyquist_radius=self.wavelength/(2*self.dx))
         required = math.ceil(self.clear_aperture**2/(self.wavelength*self.focal_0))
         return dict(minimum_lens_samples=required,
                     lens_samples=self.illumination_lens_samples,
@@ -336,6 +383,13 @@ class Config:
                     note='Necessary sampling indicators only; illumination convergence is unverified.')
 
     def sampling_report(self):
+        if self.layout == "two_lens":
+            shortest = min(a for a, _ in self.conjugates)
+            required = math.ceil(self.field_width*self.clear_aperture/(self.wavelength*shortest))
+            return dict(minimum_samples=required, pupil_sampling_ok=self.samples >= required,
+                        lcd_samples_per_cell=self.cell_width/self.dx,
+                        fft_size=self.samples*self.fft_padding,
+                        note="Pupil Nyquist bound only. Check field and gradient convergence.")
         # Max lens phase slope: |d phi/dr| = 2 pi r/(lambda f).
         # Nyquist requires dx <= lambda f/(2r), with r=clear_aperture/2.
         required = math.ceil(self.clear_aperture**2 /
